@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "None",
+    "strict": true,
+    "alwaysStrict": false,
+    "outDir": ".",
+    "rootDir": ".",
+    "noEmitOnError": true
+  },
+  "include": [
+    "game.ts",
+    "scene3d.ts",
+    "sphere-grid.ts",
+    "tide-types.d.ts"
+  ],
+  "exclude": []
+}

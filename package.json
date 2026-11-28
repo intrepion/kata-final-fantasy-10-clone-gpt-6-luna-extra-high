@@ -1,0 +1,14 @@
+{
+  "name": "tidebound-passage",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "compile": "tsc -p tsconfig.json",
+    "check": "node --check game.js && node --check scene3d.js && node --check sphere-grid.js",
+    "verify:captures": "node scripts/verify-arcade.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}
