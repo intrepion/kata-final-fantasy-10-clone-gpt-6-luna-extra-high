@@ -18,6 +18,12 @@ jobs:
           node-version: '24'
       - run: npm ci
       - run: npm run typecheck
+      - name: Install coverage tools
+        if: github.event_name == 'pull_request'
+        run: npm ci --prefix coverage-tools --ignore-scripts
+      - name: Measure authored app coverage
+        if: github.event_name == 'pull_request'
+        run: node coverage-tools/run.cjs .
       - run: npm run compile
       - run: git diff --exit-code -- game.js scene3d.js sphere-grid.js
       - run: npm run check
