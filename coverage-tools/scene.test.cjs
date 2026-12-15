@@ -52,6 +52,15 @@ test('successful WebGL builds five meshes and submits indexed draws on an animat
  vm.runInContext(fs.readFileSync(require.resolve('./scene3d.js'),'utf8'),context,{timeout:1000});
  const scene=new context.window.TideScene(canvas);
  a.equal(scene.fallback,false);
+ scene.setPlayer(2,3,true,.7);
+ scene.setPlayer(4,5);
+ a.equal(scene.player.x,4);
+ a.equal(scene.player.z,5);
+ a.equal(scene.player.walking,false);
+ a.equal(scene.player.facing,.7);
+ scene.animate('kael','brinebound','strike');
+ a.equal(scene.effect,null,'reduced motion suppresses transient combat effects');
+
  a.deepEqual(Object.keys(scene.meshes).sort(),['box','cone','cylinder','ring','sphere']);
  a.equal(calls.filter(([fn])=>fn==='bufferData').length,15);
  a.equal(frames.length,1);
@@ -61,6 +70,25 @@ test('successful WebGL builds five meshes and submits indexed draws on an animat
  a.ok(draw.length>0);
  for(const [,mode,count,kind,offset] of draw){a.equal(mode,gl.TRIANGLES);a.ok(count>0);a.equal(kind,gl.UNSIGNED_SHORT);a.equal(offset,0);}
  a.equal(frames.length,1);
+ canvas.clientWidth=1000;
+ scene.setMode('field');
+ scene.setState([],null,null);
+ frames.shift()(500);
+ a.deepEqual([canvas.width,canvas.height],[1600,720]);
+ const party=[
+  {id:'kael',hp:10,color:'#112233',hair:'#445566'},
+  {id:'ilea',hp:10,color:'#223344',hair:'#556677'},
+  {id:'ren',hp:10,color:'#334455',hair:'#667788'}
+ ];
+ const world=[];
+ const drawUnit=scene.drawUnit.bind(scene);
+ scene.drawUnit=(...args)=>{world.push(args);drawUnit(...args);};
+ scene.setPlayer(0,0,true,0);
+ scene.setState(party,null,null);
+ frames.shift()(750);
+ a.deepEqual(world.map(([unit,x,,z])=>[unit.id,x,z]),[
+  ['ilea',-.48,-1.15],['ren',.48,-1.15],['kael',0,0]
+ ]);
 });
 
 test('battle frames display strike recoil, guard, healing, and timed enemy removal',()=>{
@@ -97,3 +125,27 @@ test('battle frames display strike recoil, guard, healing, and timed enemy remov
  sc.setMode('field');sc.setState(party.slice(1),null,null);sc.setPlayer(1,2,true,Math.PI/2);
  draw(3900);a.ok(output.some(x=>x[4]===party[1].color));a.ok(output.some(x=>x[4]===party[2].color));
 });
+
+for (const failure of ['compile', 'link']) {
+ test(`a failed shader ${failure} does not submit a graphics draw`, () => {
+  const messages=[], requests=[], frames=[];
+  const gl={
+   createProgram:()=>({}),createShader:()=>({}),attachShader(){},
+   shaderSource(){},compileShader(){},linkProgram(){},
+   getShaderParameter:()=>failure!=='compile',getProgramParameter:()=>false,
+   getShaderInfoLog:()=> 'shader rejected',getProgramInfoLog:()=> 'link rejected',
+   drawElements(){a.fail('failed renderer cannot draw');}
+  };
+  const canvas={clientWidth:800,clientHeight:450,getClientRects:()=>[{}],
+   getContext(type){requests.push(type);return type==='webgl'?gl:null;}};
+  const ctx=vm.createContext({window:{matchMedia:()=>({matches:false})},
+   console:{warn:(...args)=>messages.push(args)},requestAnimationFrame:fn=>frames.push(fn)});
+  vm.runInContext(fs.readFileSync(require.resolve('./scene3d.js'),'utf8'),ctx,{timeout:1000});
+  const scene=new ctx.window.TideScene(canvas);
+  a.equal(scene.fallback,true);
+  a.equal(messages.length,1);
+  a.match(messages[0][1].message,failure==='compile'?/shader rejected/:/link rejected/);
+  frames.shift()(1000);
+  a.deepEqual(requests,['webgl','2d']);
+ });
+}
